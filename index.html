@@ -750,7 +750,7 @@ html{background:var(--ivory,#f7f3ec);height:100%}
 @media (max-width:600px), (hover:none) and (pointer:coarse){
   html,body{background:#142034}
   @supports (height:100dvh){.app{bottom:auto;height:100dvh}}
-  .tabs{left:0;right:0;bottom:0;z-index:20;gap:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;border-radius:0;border-top:1px solid rgba(255,255,255,.12);background:#142034;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 -3px 14px rgba(15,27,45,.16);padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + var(--safe-b)) max(4px,env(safe-area-inset-left,0px));}
+  .tabs{left:0;right:0;bottom:0;z-index:20;gap:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;border-radius:0;border-top:1px solid rgba(255,255,255,.12);background:#142034;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 -3px 14px rgba(15,27,45,.16);padding:4px max(4px,env(safe-area-inset-right,0px)) var(--dock-bottom-padding,calc(4px + var(--safe-b))) max(4px,env(safe-area-inset-left,0px));}
   .tabs .tab{min-height:48px;min-width:0;justify-content:center;gap:3px;padding:4px 1px;border-radius:11px;font-size:clamp(8px,2.2vw,10px);line-height:1.12;letter-spacing:0;white-space:nowrap;}
 }
 </style>
@@ -1167,7 +1167,7 @@ html{background:var(--ivory,#f7f3ec);height:100%}
     </section>
   </main>
 
-  <nav class="tabs" id="tabs"></nav>
+  <span id="dock-safe-top" aria-hidden="true" style="position:absolute;visibility:hidden;pointer-events:none;height:var(--safe-t);width:0"></span><nav class="tabs" id="tabs"></nav>
   <div class="scrim" id="scrim"></div>
   <div class="sheet" id="sheet"></div>
   <div class="toast" id="toast"></div>
@@ -3208,5 +3208,35 @@ if(!chCheckJoin())go(location.hash.slice(1)||'home',false);
 requestAnimationFrame(resize);setTimeout(resize,300);
 </script>
 <script>(function(){try{if(/[?&]r=\d/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}})();</script>
+<script>
+(function(){
+  const standalone = navigator.standalone === true;
+  if(!standalone) return;
+  const root=document.documentElement;
+  const vv=window.visualViewport;
+  const app=document.getElementById('app');
+  const safe=document.getElementById('dock-safe-top');
+  function place(){
+    const top=safe.getBoundingClientRect().height;
+    const edge=app.getBoundingClientRect().bottom;
+    const visible=vv ? vv.height+vv.offsetTop : window.innerHeight;
+    const outside=screen.height-edge;
+    // In affected iOS installs the status bar overlays the page at the top,
+    // but its height is also cut from the viewport below the app.
+    const keyboard=document.activeElement?.matches('input,textarea,[contenteditable]');
+    const extra=!keyboard && screen.height>screen.width &&
+      (!vv || (Math.abs(vv.scale-1)<.02 && Math.abs(vv.offsetTop)<2)) &&
+      Math.abs(edge-visible)<5 && Math.abs(edge-window.innerHeight)<5 &&
+      top>=44 && outside>=42 && Math.abs(outside-top)<=8;
+    if(extra) root.style.setProperty('--dock-bottom-padding','0px');
+    else root.style.removeProperty('--dock-bottom-padding');
+  }
+  place();
+  addEventListener('resize',place,{passive:true});
+  addEventListener('pageshow',place);
+  vv?.addEventListener('resize',place,{passive:true});
+  document.addEventListener('visibilitychange',place);
+})();
+</script>
 </body>
 </html>
